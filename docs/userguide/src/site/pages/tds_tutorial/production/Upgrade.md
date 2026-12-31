@@ -1,6 +1,6 @@
 ---
 title: Upgrading to TDS version 5
-last_updated: 2026-12-29
+last_updated: 2026-12-30
 sidebar: user_sidebar
 toc: false
 permalink: upgrade.html
@@ -50,6 +50,19 @@ permalink: upgrade.html
   This affects only sites whose catalogs have such overlapping restrictions.
   If users lose access they should have, give them both roles, or remove the restriction that isn't wanted.
   See [restricted datasets](restict_access_to_tds.html#restrict-access-by-dataset-in-tds-catalogs).
+- **Upgraded to Spring Framework 7.1.1 and Spring Security 7.2.1**.
+  With this update, Spring no longer allows malformed `Accept` and `Content-Type` headers by default.
+  This may catch clients off guard, and clients may need code changes to work with this tighter validation.
+  However, we have temporarily added code to relax this, and will log problematic requests for a period of time before fully enabling this behavior.
+  These requests will be logged to `invalidMediaTypeHeader.log`.
+  The core issue is that Spring Framework 7.1 rejects a media type that has a parameter given more than once or a parameter with no value (for example `text/html;q=0.9;q=0.8` or `text/plain;charset`), which earlier versions accepted.
+  Some TDS endpoints would then answer such an `Accept` header with `406 Not Acceptable`.
+  Again, for now, the TDS reads these headers as earlier versions did (the last value of a repeated parameter wins, and a parameter with no value is ignored), and answers the request as before.
+  Every such request is logged, with the header and the `User-Agent` that sent it, to [`invalidMediaTypeHeader.log`](tds_logs.html) in the TDS log directory.
+  A client that sends a malformed header on every request can make this file grow quickly.
+  This is temporary - a future release will stop repairing these headers, and some of these requests will then be rejected.
+  Please check `invalidMediaTypeHeader.log`, and send what you find to <support-thredds@unidata.ucar.edu> or a [GitHub issue](https://github.com/Unidata/tds/issues), so that we can contact client developers before then.
+  The log does not record client IP addresses, but check it before sending any potential sensitive information.
 
 ## 5.12 Upgrade
 

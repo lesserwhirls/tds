@@ -11,6 +11,11 @@
               http://www.springframework.org/schema/util http://www.springframework.org/schema/util/spring-util.xsd
               http://www.springframework.org/schema/security https://www.springframework.org/schema/security/spring-security-7.0.xsd">
 
+    <!-- Keep the Spring Security schema location above at spring-security-7.0.xsd, even with a newer Spring Security.
+         The 7.1 and 7.2 schemas (and spring-security.xsd, which maps to the newest) do not allow
+         request-matcher="path", which <security:filter-chain-map> below needs, and the parser does not accept
+         the values they list instead ("mvc", "ant"), so the TDS would fail to start with either.
+         The 7.0 schema is bundled in the spring-security-config jar, so it is not fetched over the network. -->
 
     <!-- Enables the Spring MVC @Controller programming model  -->
     <mvc:annotation-driven>
@@ -35,22 +40,27 @@
             <security:filter-chain pattern="/dap4/**" filters="
                httpHeadFilter,
                requestQueryFilterAllowAngleBrackets,
-               requestBracketingLogMessageFilter"/>
+               requestBracketingLogMessageFilter,
+               mediaTypeHeaderFilter"/>
             <security:filter-chain pattern="/dodsC/**" filters="
                httpHeadFilter,
                requestQueryFilterAllowAngleBrackets,
-               requestBracketingLogMessageFilter"/>
+               requestBracketingLogMessageFilter,
+               mediaTypeHeaderFilter"/>
             <security:filter-chain pattern="/wms/**" filters="
                httpHeadFilter,
                requestQueryFilterAllowAngleBrackets,
-               requestBracketingLogMessageFilter"/>
+               requestBracketingLogMessageFilter,
+               mediaTypeHeaderFilter"/>
             <security:filter-chain pattern="/fileServer/**" filters="
                requestQueryFilter,
-               requestBracketingLogMessageFilter"/>
+               requestBracketingLogMessageFilter,
+               mediaTypeHeaderFilter"/>
             <security:filter-chain pattern="/**" filters="
                httpHeadFilter,
                requestQueryFilter,
-               requestBracketingLogMessageFilter"/>
+               requestBracketingLogMessageFilter,
+               mediaTypeHeaderFilter"/>
         </security:filter-chain-map>
     </bean>
 
@@ -61,6 +71,9 @@
         <property name="allowAngleBrackets" value="true"/>
     </bean>
     <bean id="requestBracketingLogMessageFilter" class="thredds.servlet.filter.RequestBracketingLogMessageFilter"/>
+    <!-- Temporary: repairs Accept and Content-Type headers that Spring 7.1 rejects but 7.0 accepted, and logs each
+         repair to invalidMediaTypeHeader.log. To be removed in an upcoming release. -->
+    <bean id="mediaTypeHeaderFilter" class="thredds.servlet.filter.MediaTypeHeaderFilter"/>
 
     <!-- Properties -->
     <!-- tell spring that tds.properties gets read in first and overrides anything else -->
